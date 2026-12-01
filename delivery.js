@@ -4,7 +4,11 @@ var PICKUP_PLACE='2750 S Hamilton Rd, Columbus, OH 43232 (inside Saraga Internat
 var $=function(i){return document.getElementById(i)};
 var form,lastKey='',timer,rates=[];
 function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]})}
-function cartQty(){try{return(JSON.parse(localStorage.getItem('ct73cart'))||[]).reduce(function(s,i){return s+(+i.qty||0)},0)}catch(e){return 0}}
+// Counts every shirt in the cart, including group orders with several sizes
+function itemQty(i){if(i&&Array.isArray(i.lines)&&i.lines.length)return i.lines.reduce(function(s,l){return s+(parseInt(l.qty)||0)},0);return parseInt(i&&i.qty)||0}
+function cartQty(){var q=0;try{q=(JSON.parse(localStorage.getItem('ct73cart'))||[]).reduce(function(s,i){return s+itemQty(i)},0)}catch(e){q=0}
+ if(!q&&shirtsTotal()>0)q=1;   // something is in the cart even if we couldn't count it
+ return q}
 function shirtsTotal(){var t=$('cartTotal');return parseFloat(((t&&t.textContent)||'0').replace(/[^0-9.]/g,''))||0}
 function field(n){return form.elements[n]}
 function partsOf(el){if(!el||!el.tagName)return[];var l=el.closest('label');if(l&&form.contains(l))return[l];
