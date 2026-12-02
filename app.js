@@ -32,7 +32,7 @@ var SIZES_IN_STOCK=['xs','s','m','l','xl','2xl','3xl','4xl'];  // remove a size 
 function inStock(list,id){return list.indexOf(id)>-1}
 
 var FONTS=['Inter','Anton','Bebas Neue','Oswald','Graduate','Bungee','Permanent Marker','Pacifico','Lobster','Dancing Script','Playfair Display'];
-var TEXT_COLORS=['#ffffff','#111111','#e8483c','#f2b705','#2a52be','#2f8f4e','#7b3fa0','#ff7ab6','#c0c0c0','#d4af37'];
+var TEXT_COLORS=['gold','silver','rosegold','ruby','#ffffff','#111111','#e8483c','#f2b705','#2a52be','#2f8f4e','#7b3fa0','#ff7ab6','#c0c0c0','#d4af37'];
 var CLIPS=['★','♥','⚡','👑','🔥','⚽','🏀','🏈','⚾','🎂','🎉','🌸','🦋','🐾','🎵','✝','☮','♛','✈','☀'];
 /* print area, in canvas coords (600x680) */
 var AREA={front:{x:190,y:185,w:220,h:290},back:{x:180,y:170,w:240,h:320}};
@@ -95,7 +95,17 @@ function drawGarment(ctx,style,colorHex,view){
   ctx.strokeStyle=shade(colorHex,-.18);ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(225,72);ctx.bezierCurveTo(250,72+nk,350,72+nk,375,72);ctx.stroke();
   ctx.fillStyle=shade(colorHex,-.3);ctx.beginPath();ctx.moveTo(225,70);ctx.bezierCurveTo(250,70+nk-6,350,70+nk-6,375,70);ctx.bezierCurveTo(340,62,260,62,225,70);ctx.fill();
  }
-}/* ---------- TEXT RENDERING (same function for screen and print file) ---------- */
+}/* ---------- LUXURY FINISHES (metal gradients with glitter) ---------- */
+var LUX={gold:['#fff6c2','#f0cf6a','#b8891f','#f7dc7c','#9c7212'],silver:['#ffffff','#dfe3e8','#8d939b','#f4f6f9','#a5abb3'],
+ rosegold:['#ffe6dc','#eeb3a2','#b76e5d','#f7cfc2','#a35f4f'],ruby:['#ff8a98','#ff2a48','#a30020','#ff5c76','#7a0018']};
+function luxCss(c){return LUX[c]?'linear-gradient(160deg,'+LUX[c].join(',')+')':c}
+function seeded(n){var t=n||1;return function(){t=(t*16807)%2147483647;return t/2147483647}}
+function luxFill(x,el,h){var g=LUX[el.color];if(!g)return el.color;var gr=x.createLinearGradient(0,0,0,h);
+ g.forEach(function(c,i){gr.addColorStop(i/(g.length-1),c)});return gr}
+function glitter(x,w,h){var r=seeded(Math.round(w*7+h*13)),n=Math.round(w*h/90);x.save();x.globalCompositeOperation='source-atop';
+ for(var i=0;i<n;i++){x.fillStyle='rgba(255,255,255,'+(r()*.7).toFixed(2)+')';x.fillRect(r()*w,r()*h,1+r()*2,1+r()*2)}
+ for(i=0;i<n/3;i++){x.fillStyle='rgba(0,0,0,'+(r()*.25).toFixed(2)+')';x.fillRect(r()*w,r()*h,1+r()*2,1+r()*2)}x.restore()}
+/* ---------- TEXT RENDERING (same function for screen and print file) ---------- */
 function textCanvas(el,px){
  var fs=px,font=(el.italic?'italic ':'')+(el.bold?'800 ':'400 ')+fs+'px "'+el.font+'"';
  var c=document.createElement('canvas'),x=c.getContext('2d');x.font=font;
@@ -103,14 +113,14 @@ function textCanvas(el,px){
  if(Math.abs(curve)<.02){
   c.width=w+pad*2;c.height=fs*1.35+pad*2;x=c.getContext('2d');x.font=font;x.textBaseline='middle';x.lineJoin='round';
   if(sw>0){x.lineWidth=sw*2;x.strokeStyle=el.stroke;x.strokeText(el.text,pad,c.height/2)}
-  x.fillStyle=el.color;x.fillText(el.text,pad,c.height/2);return c}
+  x.fillStyle=luxFill(x,el,c.height);x.fillText(el.text,pad,c.height/2);if(LUX[el.color])glitter(x,c.width,c.height);return c}
  var ang=Math.abs(curve)*Math.PI*1.2,R=w/ang,h=R*(1-Math.cos(ang/2))+fs*1.4+pad*2;
  c.width=Math.max(w,2*R*Math.sin(ang/2))+fs+pad*2;c.height=h;x=c.getContext('2d');x.font=font;x.textBaseline='middle';x.lineJoin='round';
  var cx=c.width/2,cy=curve>0?R+fs*.7+pad:h-R-fs*.7-pad,a=-ang/2;
  for(var i=0;i<el.text.length;i++){var ch=el.text[i],cw=x.measureText(ch).width,t=a+cw/2/R;
   x.save();if(curve>0){x.translate(cx+R*Math.sin(t),cy-R*Math.cos(t));x.rotate(t)}else{x.translate(cx+R*Math.sin(t),cy+R*Math.cos(t));x.rotate(-t)}
-  if(sw>0){x.lineWidth=sw*2;x.strokeStyle=el.stroke;x.strokeText(ch,-cw/2,0)}x.fillStyle=el.color;x.fillText(ch,-cw/2,0);x.restore();a+=cw/R}
- return c}
+  if(sw>0){x.lineWidth=sw*2;x.strokeStyle=el.stroke;x.strokeText(ch,-cw/2,0)}x.fillStyle=LUX[el.color]?luxFill(x,el,fs):el.color;x.fillText(ch,-cw/2,0);x.restore();a+=cw/R}
+ if(LUX[el.color])glitter(x,c.width,c.height);return c}
 
 /* ---------- ELEMENTS ---------- */
 function els(){return state.els[state.view]}
@@ -322,7 +332,7 @@ function build(){
  $('tplGrid').addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(!b)return;
   showTplForm(TEMPLATES.filter(function(t){return t.id===b.getAttribute('data-t')})[0])});
  $('fontSel').innerHTML=FONTS.map(function(f){return '<option style="font-family:\''+f+'\'">'+f+'</option>'}).join('');
- $('textColors').innerHTML=TEXT_COLORS.map(function(c){return '<button class="sw" data-v="'+c+'" style="background:'+c+'"></button>'}).join('');
+ $('textColors').innerHTML=TEXT_COLORS.map(function(c){return '<button class="sw" data-v="'+c+'" title="'+(LUX[c]?c:'')+'" style="background:'+luxCss(c)+'"></button>'}).join('');
  $('clipGrid').innerHTML=CLIPS.map(function(c){return '<button>'+c+'</button>'}).join('');
  [['styleOpts','style'],['colorOpts','color'],['sizeOpts','size']].forEach(function(p){
   $(p[0]).addEventListener('click',function(ev){var b=ev.target.closest('[data-v]');
@@ -490,29 +500,36 @@ async function submitOrder(ev){ev.preventDefault();var fd=new FormData($('coForm
 
 /* ---------- DESIGN IDEAS GALLERY (sample shirts people can start from) ---------- */
 /* Artwork for the sample shirts, drawn as SVG and turned into PNG pictures when the page loads. */
-function rays(n,c1,c2){var r='';for(var i=0;i<n;i++)r+='<polygon points="0,0 -22,-200 22,-200" fill="'+(i%2?c2:c1)+'" transform="rotate('+(i*360/n)+')"/>';return r}
-function stars(n,R,size,col){var r='';for(var i=0;i<n;i++){var a=(i/n)*Math.PI*2-Math.PI/2,x=Math.cos(a)*R,y=Math.sin(a)*R;
- r+='<polygon fill="'+col+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+size+')" points="0,-10 2.9,-3.1 9.5,-3.1 4.1,1.2 5.9,8.1 0,4 -5.9,8.1 -4.1,1.2 -9.5,-3.1 -2.9,-3.1"/>'}return r}
-function leaves(side){var r='';for(var i=0;i<9;i++){var a=(110+i*16)*Math.PI/180,x=Math.cos(a)*150*side,y=Math.sin(a)*150;
- r+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="12" ry="28" fill="#d4af37" transform="rotate('+((side>0?-1:1)*(i*16-70))+' '+x.toFixed(1)+' '+y.toFixed(1)+')"/>'}return r}
+var GOLD='<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset=".35" stop-color="#f0cf6a"/><stop offset=".6" stop-color="#a87b19"/><stop offset=".8" stop-color="#f7dc7c"/><stop offset="1" stop-color="#9c7212"/></linearGradient>';
+function sparkle(x,y,r,col){return '<path fill="'+col+'" d="M'+x+' '+(y-r)+' Q'+(x+r*.18)+' '+(y-r*.18)+' '+(x+r)+' '+y+' Q'+(x+r*.18)+' '+(y+r*.18)+' '+x+' '+(y+r)+' Q'+(x-r*.18)+' '+(y+r*.18)+' '+(x-r)+' '+y+' Q'+(x-r*.18)+' '+(y-r*.18)+' '+x+' '+(y-r)+'Z"/>'}
+function sparkles(seed,n,w,h,col){var r=seeded(seed),o='';for(var i=0;i<n;i++)o+=sparkle(Math.round(r()*w),Math.round(r()*h),Math.round(6+r()*16),col);return o}
+function dots(seed,n,w,h,col){var r=seeded(seed),o='';for(var i=0;i<n;i++)o+='<circle cx="'+(r()*w).toFixed(1)+'" cy="'+(r()*h).toFixed(1)+'" r="'+(.6+r()*1.8).toFixed(1)+'" fill="'+col+'" opacity="'+(.3+r()*.7).toFixed(2)+'"/>';return o}
+function burstLines(cx,cy,R,n,col,seed){var r=seeded(seed),o='';for(var i=0;i<n;i++){var a=i/n*Math.PI*2,l=R*(.6+r()*.4),x1=cx+Math.cos(a)*R*.18,y1=cy+Math.sin(a)*R*.18,x2=cx+Math.cos(a)*l,y2=cy+Math.sin(a)*l;
+ o+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/><circle cx="'+x2.toFixed(1)+'" cy="'+y2.toFixed(1)+'" r="5" fill="#fff6c2"/>'}return o}
 var GFX_SVG={
- burst:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><defs><clipPath id="c"><circle r="195"/></clipPath></defs><g clip-path="url(#c)">'+rays(24,'#f2b705','#e8483c')+'</g><circle r="120" fill="#111"/><circle r="120" fill="none" stroke="#fff" stroke-width="6"/></svg>',
- shield:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460"><path d="M200 10 L380 70 L360 260 Q340 380 200 450 Q60 380 40 260 L20 70 Z" fill="#111" stroke="#fff" stroke-width="14"/><path d="M200 45 L345 95 L328 255 Q310 355 200 412 Q90 355 72 255 L55 95 Z" fill="none" stroke="#f2b705" stroke-width="6"/>'+
-  '<path d="M80 150 L320 150 L310 190 L90 190 Z" fill="#e8483c"/></svg>',
- badge:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><circle r="190" fill="#e8483c"/><circle r="172" fill="none" stroke="#fff" stroke-width="6"/><circle r="120" fill="#111" stroke="#fff" stroke-width="6"/>'+stars(12,146,1.3,'#fff')+'</svg>',
- sunset:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><defs><clipPath id="s"><circle r="190"/></clipPath><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b705"/><stop offset=".55" stop-color="#ff7a3d"/><stop offset="1" stop-color="#e8483c"/></linearGradient></defs>'+
-  '<g clip-path="url(#s)"><rect x="-200" y="-200" width="400" height="400" fill="url(#g)"/><circle cy="10" r="85" fill="#fff3c4"/>'+
-  '<rect x="-200" y="40" width="400" height="14" fill="#fff3c4" opacity=".0"/><g fill="#e8483c"><rect x="-200" y="20" width="400" height="10"/><rect x="-200" y="45" width="400" height="12"/><rect x="-200" y="72" width="400" height="14"/></g>'+
-  '<path d="M-200 200 L-200 90 L-110 0 L-50 60 L20 -20 L110 80 L160 40 L200 70 L200 200 Z" fill="#2b1d2e"/><path d="M-110 0 L-85 25 L-100 22 L-110 35 L-120 20 L-135 25 Z M20 -20 L48 12 L30 8 L20 22 L8 8 L-8 12 Z" fill="#fff"/></g>'+
-  '<circle r="190" fill="none" stroke="#111" stroke-width="10"/></svg>',
- laurel:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><g>'+leaves(1)+leaves(-1)+'</g>'+stars(1,-170,2.2,'#d4af37').replace('translate(','translate(').replace(/translate\([^)]*\)/,'translate(0 -165)')+'</svg>',
- splash:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><path d="M60 150 C40 80 120 40 170 70 C200 20 290 30 300 90 C370 90 380 170 330 200 C350 260 260 280 220 240 C180 290 90 270 100 220 C40 220 30 170 60 150 Z" fill="#ff7ab6"/>'+
-  '<path d="M110 160 C100 110 160 90 190 110 C215 75 270 85 275 125 C320 130 320 180 290 195 C295 235 240 240 220 215 C190 245 140 235 145 205 C110 205 100 175 110 160 Z" fill="#f2b705"/><circle cx="345" cy="70" r="16" fill="#ff7ab6"/><circle cx="45" cy="240" r="12" fill="#f2b705"/><circle cx="370" cy="250" r="9" fill="#ff7ab6"/><circle cx="30" cy="80" r="8" fill="#f2b705"/></svg>',
- ribbon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120"><path d="M10 40 L60 40 L60 100 L10 100 L30 70 Z M390 40 L340 40 L340 100 L390 100 L370 70 Z" fill="#a8282f"/><rect x="45" y="20" width="310" height="70" rx="4" fill="#e8483c"/><path d="M45 90 L60 100 L60 90 Z M355 90 L340 100 L340 90 Z" fill="#6b1f2a"/></svg>',
- paw:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="#f2b705"><ellipse cx="200" cy="270" rx="105" ry="90"/><ellipse cx="95" cy="160" rx="40" ry="52" transform="rotate(-20 95 160)"/><ellipse cx="160" cy="95" rx="40" ry="55"/><ellipse cx="240" cy="95" rx="40" ry="55"/><ellipse cx="305" cy="160" rx="40" ry="52" transform="rotate(20 305 160)"/></svg>'
+ /* gold fireworks for New Year */
+ fireworks:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><defs>'+GOLD+'</defs>'+burstLines(110,110,95,22,'url(#gd)',3)+burstLines(390,95,85,20,'url(#gd)',7)+burstLines(250,60,55,16,'#ffffff',11)+
+  sparkles(5,14,500,300,'#fff6c2')+dots(9,120,500,300,'#f0cf6a')+'</svg>',
+ /* jewelled gold crown for Birthday Queen */
+ crown:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260"><defs>'+GOLD+'<radialGradient id="rb"><stop offset="0" stop-color="#ff8a98"/><stop offset=".6" stop-color="#d0002a"/><stop offset="1" stop-color="#5e0012"/></radialGradient></defs>'+
+  '<path d="M40 210 L20 70 L110 140 L200 30 L290 140 L380 70 L360 210 Z" fill="url(#gd)" stroke="#6b4c0c" stroke-width="5"/>'+
+  '<rect x="38" y="200" width="324" height="40" rx="8" fill="url(#gd)" stroke="#6b4c0c" stroke-width="5"/>'+
+  '<circle cx="200" cy="150" r="26" fill="url(#rb)" stroke="#fff6c2" stroke-width="4"/><circle cx="110" cy="170" r="16" fill="url(#rb)" stroke="#fff6c2" stroke-width="3"/><circle cx="290" cy="170" r="16" fill="url(#rb)" stroke="#fff6c2" stroke-width="3"/>'+
+  '<circle cx="20" cy="66" r="12" fill="#fff"/><circle cx="200" cy="26" r="14" fill="#fff"/><circle cx="380" cy="66" r="12" fill="#fff"/>'+
+  [80,120,160,200,240,280,320].map(function(x){return '<circle cx="'+x+'" cy="220" r="7" fill="#fff" stroke="#c9a23c" stroke-width="2"/>'}).join('')+
+  dots(21,90,400,250,'#ffffff')+sparkles(4,6,400,260,'#ffffff')+'</svg>',
+ /* ruby glitter heart for Valentine's */
+ heart:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 380"><defs>'+GOLD+'<linearGradient id="hr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5c76"/><stop offset=".5" stop-color="#d0002a"/><stop offset="1" stop-color="#6b0014"/></linearGradient>'+
+  '<clipPath id="hc"><path d="M200 350 C60 260 10 180 30 110 C50 40 150 20 200 95 C250 20 350 40 370 110 C390 180 340 260 200 350 Z"/></clipPath></defs>'+
+  '<path d="M200 350 C60 260 10 180 30 110 C50 40 150 20 200 95 C250 20 350 40 370 110 C390 180 340 260 200 350 Z" fill="url(#hr)" stroke="url(#gd)" stroke-width="14"/>'+
+  '<g clip-path="url(#hc)">'+dots(31,600,400,380,'#ffffff')+'<ellipse cx="120" cy="110" rx="60" ry="28" fill="#fff" opacity=".25" transform="rotate(-30 120 110)"/></g>'+
+  sparkles(8,7,400,380,'#fff6c2')+'</svg>',
+ /* gold swirl ribbon under text */
+ swash:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 90"><defs>'+GOLD+'</defs><path d="M20 60 C120 10 200 80 250 45 C300 10 380 80 480 30" fill="none" stroke="url(#gd)" stroke-width="9" stroke-linecap="round"/>'+
+  '<path d="M60 70 C150 40 210 85 250 62 C290 40 360 85 440 55" fill="none" stroke="url(#gd)" stroke-width="4" stroke-linecap="round" opacity=".8"/>'+sparkle(250,45,14,'#fff6c2')+sparkle(30,58,9,'#fff6c2')+sparkle(470,32,9,'#fff6c2')+'</svg>'
 };
 /* Full-colour artwork saved as files next to index.html on GitHub */
-var GFX_FILES={xmasCat:'christmas-mood.webp',santaDog:'dear-santa.webp'};
+var GFX_FILES={xmasCat:'christmas-mood.webp'};
 var GFX={};   // finished pictures, filled in by loadGfx()
 function loadFiles(){return Promise.all(Object.keys(GFX_FILES).map(function(k){return new Promise(function(res){
  var im=new Image();im.onload=function(){GFX[k]={src:GFX_FILES[k],ar:im.naturalHeight/im.naturalWidth,img:im};res()};im.onerror=function(){res()};im.src=GFX_FILES[k]})}))}
@@ -527,19 +544,12 @@ function G(text,font,size,x,y,color,o){o=o||{};return{type:'text',text:text,font
 function P(key,size,x,y,rot){return{type:'img',gfx:key,size:size,x:x,y:y,rot:rot||0}}
 var GALLERY=[
  {name:'Christmas mood',color:'black',els:[P('xmasCat',1,.5,.42)]},
- {name:'Dear Santa',color:'white',els:[P('santaDog',1,.5,.42)]},
- {name:'Birthday squad',color:'black',els:[P('burst',.95,.5,.42),G('Birthday','Pacifico',.62,.5,.36,'#ffffff',{stroke:'#111111',strokeW:6,rot:-6}),
-   G('SQUAD','Anton',.5,.5,.5,'#f2b705',{stroke:'#111111',strokeW:6}),G('🎉','Inter',.2,.82,.14,'#ffffff')]},
- {name:'Sports team',color:'red',els:[P('shield',.82,.5,.45),G('TIGERS','Graduate',.62,.5,.34,'#ffffff',{stroke:'#111111',strokeW:4}),
-   G('23','Anton',.42,.5,.56,'#f2b705',{stroke:'#111111',strokeW:6}),G('★ ★ ★','Inter',.3,.5,.73,'#ffffff')]},
- {name:'Hometown pride',color:'black',els:[P('badge',.95,.5,.42),G('COLUMBUS','Graduate',.62,.5,.2,'#ffffff',{curve:45}),
-   G('OHIO','Anton',.42,.5,.4,'#ffffff',{stroke:'#e8483c',strokeW:4}),G('614','Bebas Neue',.22,.5,.53,'#f2b705')]},
- {name:'Adventure awaits',color:'white',els:[P('sunset',.85,.5,.38),G('Adventure','Lobster',.95,.5,.72,'#111111',{stroke:'#ffffff',strokeW:3}),
-   G('AWAITS','Bebas Neue',.55,.5,.86,'#e8483c')]},
- {name:'Class of 2026',color:'white',els:[P('laurel',.95,.5,.42),G('CLASS OF','Bebas Neue',.45,.5,.27,'#111111'),
-   G('2026','Anton',.5,.5,.44,'#e8483c',{stroke:'#111111',strokeW:5}),G('Graduate','Permanent Marker',.5,.5,.6,'#111111')]},
- {name:'Family reunion',color:'white',els:[G('THE JOHNSONS','Graduate',.9,.5,.2,'#111111',{curve:35}),P('ribbon',1,.5,.42),
-   G('FAMILY REUNION','Bebas Neue',.72,.5,.41,'#ffffff'),G('2026','Anton',.4,.5,.6,'#e8483c',{stroke:'#111111',strokeW:4}),G('♥','Inter',.14,.5,.75,'#e8483c')]}
+ {name:'Happy New Year',color:'black',els:[P('fireworks',1,.5,.16),G('Happy','Pacifico',.62,.5,.3,'gold',{stroke:'#3a2a05',strokeW:3,rot:-6}),
+   G('NEW YEAR','Playfair Display',.82,.5,.46,'silver',{bold:true,stroke:'#111111',strokeW:2}),G('2027','Anton',.6,.5,.64,'gold',{stroke:'#3a2a05',strokeW:4}),P('swash',.85,.5,.8)]},
+ {name:"Valentine's Day",color:'black',els:[P('heart',.78,.5,.38),G('Be Mine','Pacifico',.78,.5,.36,'#ffffff',{stroke:'#5e0012',strokeW:5,rot:-6}),
+   G('XOXO','Playfair Display',.5,.5,.72,'rosegold',{bold:true,stroke:'#111111',strokeW:2}),P('swash',.75,.5,.84)]},
+ {name:'Birthday Queen',color:'black',els:[P('crown',.55,.5,.13),G('Birthday','Pacifico',.9,.5,.36,'ruby',{stroke:'#ffffff',strokeW:4,rot:-5}),
+   G('QUEEN','Playfair Display',.75,.5,.56,'gold',{bold:true,stroke:'#3a2a05',strokeW:2}),P('swash',.85,.5,.7),G('Your Name','Dancing Script',.55,.5,.84,'silver',{bold:true})]}
 ];
 /* copies an idea's pieces, ready to draw or load into the designer */
 function galleryList(g){return g.els.map(function(e){var c=JSON.parse(JSON.stringify(e));
@@ -569,10 +579,10 @@ function buildGallery(){
  var css=document.createElement('style');
  css.textContent='.gallery{padding:48px 16px;max-width:1200px;margin:0 auto}.gallery h2{margin:0 0 6px;text-align:center}'+
   '.gallery .g-sub{text-align:center;margin:0 0 24px;opacity:.75}'+
-  '.g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}'+
+  '.g-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}@media(max-width:900px){.g-grid{grid-template-columns:repeat(2,1fr)}}'+
   '.g-card{border:1px solid rgba(0,0,0,.1);border-radius:16px;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}'+
   '.g-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.12)}'+
-  '.g-card canvas{width:100%;height:auto;display:block;background:radial-gradient(circle at 50% 40%,#ffffff,#e9e6e0)}'+
+  '.g-card canvas{width:100%;height:auto;display:block;background:radial-gradient(circle at 50% 30%,#6b5a2e,#1a1408 75%)}'+'.g-card{background:#111;color:#fff;border-color:#2a2a2a}'+'.g-card .g-price{color:#f0cf6a;opacity:1}'+
   '.g-info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}.g-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}'+
   '.g-name{font-weight:700}.g-price{font-size:13px;opacity:.7;white-space:nowrap}';
  document.head.appendChild(css);
@@ -586,45 +596,19 @@ function buildGallery(){
  Promise.all([loadGfx()].concat(Object.keys(fonts).map(function(f){return document.fonts.load('400 40px "'+f+'"').catch(function(){})}))).then(drawGallery);
  document.fonts.ready.then(function(){if(Object.keys(GFX).length)drawGallery()})}
 
-/* ---------- BIG BANNER AT THE TOP ---------- */
-/* To use your own photo, upload it to GitHub next to index.html and name it hero.jpg.
-   Until then, the banner shows your two Christmas designs. */
-var HERO_PHOTO='hero.jpg';
-function buildHero(){
+/* ---------- PICTURE IN THE TOP-RIGHT OF THE BANNER ---------- */
+var HERO_PIC='dear-santa.webp';   // change to another picture file any time
+function buildHeroPic(){
+ var h1=document.querySelector('h1'),box=h1&&(h1.closest('section')||h1.closest('header'));
+ if(!box||box.contains($('design')))return;
+ if(getComputedStyle(box).position==='static')box.style.position='relative';
  var css=document.createElement('style');
- css.textContent='.hero2{position:relative;overflow:hidden;background:linear-gradient(120deg,#111 0%,#2a0f12 55%,#c8323a 130%);color:#fff}'+
-  '.hero2-in{max-width:1200px;margin:0 auto;padding:56px 16px;display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:center}'+
-  '.hero2 h1{font-size:clamp(34px,5vw,60px);line-height:1.05;margin:0 0 14px;letter-spacing:-.5px}.hero2 h1 em{font-style:normal;color:#f2b705}'+
-  '.hero2 p{font-size:clamp(16px,1.6vw,19px);opacity:.9;margin:0 0 24px;max-width:520px}'+
-  '.hero2-btns{display:flex;flex-wrap:wrap;gap:12px}.hero2-btns .btn{padding:14px 26px;font-size:16px;border-radius:999px}'+
-  '.hero2-btns .ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}'+
-  '.hero2-badges{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;font-size:14px;opacity:.85}'+
-  '.hero2-pic{position:relative;min-height:380px}'+
-  '.hero2-pic .photo{width:100%;height:100%;min-height:380px;object-fit:cover;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.45);display:block}'+
-  '.hero2-pic .art{position:absolute;width:62%;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5));transition:transform .4s}'+
-  '.hero2-pic .a1{left:-4%;top:0;width:60%;transform:rotate(-7deg)}.hero2-pic .a2{right:-2%;bottom:0;width:52%;transform:rotate(6deg)}'+
-  '.hero2-pic:hover .a1{transform:rotate(-3deg) scale(1.03)}.hero2-pic:hover .a2{transform:rotate(3deg) scale(1.03)}'+
-  '.hero2-glow{position:absolute;inset:10% 10%;background:radial-gradient(circle,rgba(242,183,5,.35),transparent 65%)}'+
-  '@media(max-width:800px){.hero2-in{grid-template-columns:1fr;padding:36px 16px}.hero2-pic,.hero2-pic .photo{min-height:300px}}';
+ css.textContent='.hero-pic{position:absolute;right:5%;top:50%;width:min(30vw,380px);transform:translateY(-50%) rotate(4deg);'+
+  'filter:drop-shadow(0 18px 30px rgba(0,0,0,.35));pointer-events:none;z-index:1;animation:heroFloat 6s ease-in-out infinite}'+
+  '@keyframes heroFloat{0%,100%{transform:translateY(-50%) rotate(4deg)}50%{transform:translateY(-54%) rotate(2deg)}}'+
+  '@media(max-width:900px){.hero-pic{display:none}}@media(prefers-reduced-motion:reduce){.hero-pic{animation:none}}';
  document.head.appendChild(css);
- var hero=document.createElement('section');hero.className='hero2';hero.id='top';
- hero.innerHTML='<div class="hero2-in"><div>'+
-  '<h1>Custom shirts for <em>every</em> moment</h1>'+
-  '<p>Birthdays, teams, family reunions, businesses and holidays. Design yours in minutes, and we print it right here in Columbus.</p>'+
-  '<div class="hero2-btns"><button class="btn accent" type="button" id="heroStart">Start designing</button>'+
-  '<button class="btn ghost" type="button" id="heroIdeas">See design ideas</button></div>'+
-  '<div class="hero2-badges"><span>✔ No minimum order</span><span>✔ Up to 25% off group orders</span><span>✔ Free pickup</span></div>'+
-  '</div><div class="hero2-pic" id="heroPic"><div class="hero2-glow"></div>'+
-  '<img class="art a1" src="christmas-mood.webp" alt="Christmas Mood cat shirt design">'+
-  '<img class="art a2" src="dear-santa.webp" alt="Dear Santa dog shirt design"></div></div>';
- // replace the old top banner (the section holding the page's main heading), or go at the very top
- var h1=document.querySelector('h1'),old=h1&&(h1.closest('section')||h1.closest('header')||h1.parentNode);
- if(old&&old!==document.body&&!old.contains($('design'))){old.parentNode.insertBefore(hero,old);old.style.display='none'}
- else{var first=$('ideas')&&$('ideas').previousElementSibling;var at=first||$('design');at.parentNode.insertBefore(hero,at)}
- // use the real photo if it has been uploaded
- var ph=new Image();ph.onload=function(){$('heroPic').innerHTML='<img class="photo" src="'+HERO_PHOTO+'" alt="People wearing CustomTshirt73 shirts">'};ph.src=HERO_PHOTO;
- $('heroStart').onclick=function(){$('design').scrollIntoView({behavior:'smooth'})};
- $('heroIdeas').onclick=function(){$('ideas').scrollIntoView({behavior:'smooth'})}}
+ var im=new Image();im.className='hero-pic';im.alt='Custom shirt design';im.onload=function(){box.appendChild(im)};im.src=HERO_PIC}
 
 /* ---------- SELLING SECTIONS: trust strip, how it works, group order banner ---------- */
 function buildPromo(){
@@ -673,7 +657,7 @@ function buildPromo(){
 function setView(v){state.view=v;state.sel=null;$('vFront').classList.toggle('active',v==='front');$('vBack').classList.toggle('active',v==='back');syncPanels();update();renderEls()}
 function editSel(fn){var e=selEl();if(!e)return;fn(e);renderEls();update()}
 function init(){
- build();buildGallery();buildPromo();buildHero();update();renderEls();renderCart();syncPanels();
+ build();buildGallery();buildPromo();buildHeroPic();update();renderEls();renderCart();syncPanels();
  document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('active',x===b)});
   document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('hidden',t.id!=='tab-'+b.getAttribute('data-tab'))})})});
