@@ -586,6 +586,46 @@ function buildGallery(){
  Promise.all([loadGfx()].concat(Object.keys(fonts).map(function(f){return document.fonts.load('400 40px "'+f+'"').catch(function(){})}))).then(drawGallery);
  document.fonts.ready.then(function(){if(Object.keys(GFX).length)drawGallery()})}
 
+/* ---------- BIG BANNER AT THE TOP ---------- */
+/* To use your own photo, upload it to GitHub next to index.html and name it hero.jpg.
+   Until then, the banner shows your two Christmas designs. */
+var HERO_PHOTO='hero.jpg';
+function buildHero(){
+ var css=document.createElement('style');
+ css.textContent='.hero2{position:relative;overflow:hidden;background:linear-gradient(120deg,#111 0%,#2a0f12 55%,#c8323a 130%);color:#fff}'+
+  '.hero2-in{max-width:1200px;margin:0 auto;padding:56px 16px;display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:center}'+
+  '.hero2 h1{font-size:clamp(34px,5vw,60px);line-height:1.05;margin:0 0 14px;letter-spacing:-.5px}.hero2 h1 em{font-style:normal;color:#f2b705}'+
+  '.hero2 p{font-size:clamp(16px,1.6vw,19px);opacity:.9;margin:0 0 24px;max-width:520px}'+
+  '.hero2-btns{display:flex;flex-wrap:wrap;gap:12px}.hero2-btns .btn{padding:14px 26px;font-size:16px;border-radius:999px}'+
+  '.hero2-btns .ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}'+
+  '.hero2-badges{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;font-size:14px;opacity:.85}'+
+  '.hero2-pic{position:relative;min-height:380px}'+
+  '.hero2-pic .photo{width:100%;height:100%;min-height:380px;object-fit:cover;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.45);display:block}'+
+  '.hero2-pic .art{position:absolute;width:62%;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5));transition:transform .4s}'+
+  '.hero2-pic .a1{left:-4%;top:0;width:60%;transform:rotate(-7deg)}.hero2-pic .a2{right:-2%;bottom:0;width:52%;transform:rotate(6deg)}'+
+  '.hero2-pic:hover .a1{transform:rotate(-3deg) scale(1.03)}.hero2-pic:hover .a2{transform:rotate(3deg) scale(1.03)}'+
+  '.hero2-glow{position:absolute;inset:10% 10%;background:radial-gradient(circle,rgba(242,183,5,.35),transparent 65%)}'+
+  '@media(max-width:800px){.hero2-in{grid-template-columns:1fr;padding:36px 16px}.hero2-pic,.hero2-pic .photo{min-height:300px}}';
+ document.head.appendChild(css);
+ var hero=document.createElement('section');hero.className='hero2';hero.id='top';
+ hero.innerHTML='<div class="hero2-in"><div>'+
+  '<h1>Custom shirts for <em>every</em> moment</h1>'+
+  '<p>Birthdays, teams, family reunions, businesses and holidays. Design yours in minutes, and we print it right here in Columbus.</p>'+
+  '<div class="hero2-btns"><button class="btn accent" type="button" id="heroStart">Start designing</button>'+
+  '<button class="btn ghost" type="button" id="heroIdeas">See design ideas</button></div>'+
+  '<div class="hero2-badges"><span>✔ No minimum order</span><span>✔ Up to 25% off group orders</span><span>✔ Free pickup</span></div>'+
+  '</div><div class="hero2-pic" id="heroPic"><div class="hero2-glow"></div>'+
+  '<img class="art a1" src="christmas-mood.webp" alt="Christmas Mood cat shirt design">'+
+  '<img class="art a2" src="dear-santa.webp" alt="Dear Santa dog shirt design"></div></div>';
+ // replace the old top banner (the section holding the page's main heading), or go at the very top
+ var h1=document.querySelector('h1'),old=h1&&(h1.closest('section')||h1.closest('header')||h1.parentNode);
+ if(old&&old!==document.body&&!old.contains($('design'))){old.parentNode.insertBefore(hero,old);old.style.display='none'}
+ else{var first=$('ideas')&&$('ideas').previousElementSibling;var at=first||$('design');at.parentNode.insertBefore(hero,at)}
+ // use the real photo if it has been uploaded
+ var ph=new Image();ph.onload=function(){$('heroPic').innerHTML='<img class="photo" src="'+HERO_PHOTO+'" alt="People wearing CustomTshirt73 shirts">'};ph.src=HERO_PHOTO;
+ $('heroStart').onclick=function(){$('design').scrollIntoView({behavior:'smooth'})};
+ $('heroIdeas').onclick=function(){$('ideas').scrollIntoView({behavior:'smooth'})}}
+
 /* ---------- SELLING SECTIONS: trust strip, how it works, group order banner ---------- */
 function buildPromo(){
  var ideas=$('ideas');if(!ideas)return;
@@ -633,7 +673,7 @@ function buildPromo(){
 function setView(v){state.view=v;state.sel=null;$('vFront').classList.toggle('active',v==='front');$('vBack').classList.toggle('active',v==='back');syncPanels();update();renderEls()}
 function editSel(fn){var e=selEl();if(!e)return;fn(e);renderEls();update()}
 function init(){
- build();buildGallery();buildPromo();update();renderEls();renderCart();syncPanels();
+ build();buildGallery();buildPromo();buildHero();update();renderEls();renderCart();syncPanels();
  document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('active',x===b)});
   document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('hidden',t.id!=='tab-'+b.getAttribute('data-tab'))})})});
