@@ -610,6 +610,32 @@ function buildHeroPic(){
  document.head.appendChild(css);
  var im=new Image();im.className='hero-pic';im.alt='Custom shirt design';im.onload=function(){box.appendChild(im)};im.src=HERO_PIC}
 
+/* ---------- GOOGLE REVIEWS (real reviews, initials only) ---------- */
+var REVIEW_SCORE='4.8',REVIEW_COUNT='111';
+/* Swap this for your own Google review link if you like (Google Business Profile > Ask for reviews) */
+var REVIEWS_LINK='https://www.google.com/maps/search/?api=1&query=CustomTshirt73+Columbus+Ohio';
+var REVIEWS=[
+ {who:'J.E.',text:'They were super friendly, even laughed at the meme I wanted printed! Took less than 10 minutes to get two shirts made, very good quality. Very happy I found them!'},
+ {who:'T.A.',text:'Great work on spur of the moment'},
+ {who:'I.F.',text:'He funny and cool and very sweet'}
+];
+function buildReviews(){
+ var ideas=$('ideas');if(!ideas)return;
+ var css=document.createElement('style');
+ css.textContent='.reviews{max-width:1200px;margin:0 auto;padding:8px 16px 44px;text-align:center}.reviews h2{margin:0 0 6px}'+
+  '.rv-score{display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;font-size:17px}.rv-score b{font-size:30px}.rv-stars{color:#f2b705;font-size:22px;letter-spacing:2px}'+
+  '.rv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;text-align:left}'+
+  '.rv{padding:20px;border-radius:16px;border:1px solid rgba(0,0,0,.1);background:#fff;color:#111;display:flex;flex-direction:column;gap:10px}'+
+  '.rv q{font-size:16px;line-height:1.45;quotes:"\\201C" "\\201D"}.rv-who{display:flex;align-items:center;gap:8px;font-size:14px;opacity:.8;margin-top:auto}'+
+  '.rv-who span{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#e8483c;color:#fff;align-items:center;justify-content:center;font-weight:700;font-size:12px}'+
+  '.rv-link{display:inline-block;margin-top:18px;font-weight:700;color:#e8483c;text-decoration:none}.rv-link:hover{text-decoration:underline}';
+ document.head.appendChild(css);
+ ideas.insertAdjacentHTML('afterend','<section class="reviews" id="reviews"><h2>What our customers say</h2>'+
+  '<div class="rv-score"><b>'+REVIEW_SCORE+'</b><span class="rv-stars">★★★★★</span><span>'+REVIEW_COUNT+' reviews on Google</span></div>'+
+  '<div class="rv-grid">'+REVIEWS.map(function(r){return '<div class="rv"><span class="rv-stars">★★★★★</span><q>'+r.text+'</q>'+
+   '<div class="rv-who"><span>'+r.who.replace(/\./g,'')+'</span>'+r.who+' &middot; Google review</div></div>'}).join('')+'</div>'+
+  '<a class="rv-link" href="'+REVIEWS_LINK+'" target="_blank" rel="noopener">See all '+REVIEW_COUNT+' reviews on Google &rarr;</a></section>')}
+
 /* ---------- SELLING SECTIONS: trust strip, how it works, group order banner ---------- */
 function buildPromo(){
  var ideas=$('ideas');if(!ideas)return;
@@ -657,7 +683,7 @@ function buildPromo(){
 function setView(v){state.view=v;state.sel=null;$('vFront').classList.toggle('active',v==='front');$('vBack').classList.toggle('active',v==='back');syncPanels();update();renderEls()}
 function editSel(fn){var e=selEl();if(!e)return;fn(e);renderEls();update()}
 function init(){
- build();buildGallery();buildPromo();buildHeroPic();update();renderEls();renderCart();syncPanels();
+ build();buildGallery();buildPromo();buildReviews();buildHeroPic();update();renderEls();renderCart();syncPanels();
  document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('active',x===b)});
   document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('hidden',t.id!=='tab-'+b.getAttribute('data-tab'))})})});
