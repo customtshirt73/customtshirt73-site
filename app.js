@@ -1,8 +1,19 @@
 (function(){"use strict";
 var $=function(i){return document.getElementById(i)};
-/* ---------- DATA (prices must match netlify/functions/create-checkout.mjs) ---------- */
-var STYLES=[{id:'tee',name:'Classic tee',desc:'100% cotton',price:24},{id:'heavy',name:'Heavyweight',desc:'Boxy fit',price:29},
- {id:'longsleeve',name:'Long sleeve',desc:'Soft cotton',price:32},{id:'hoodie',name:'Hoodie',desc:'Fleece lined',price:46}];
+/* ---------- PRICES (must match functions/api/checkout.js) ---------- */
+/* Price of a shirt with ONE printed side, by design size */
+var PRINT={small:20,medium:23,large:26,oversized:30};
+/* Extra when BOTH front and back are printed, by the back design's size */
+var BACK_ADD={small:5,medium:5,large:8,oversized:8};
+var PRINT_SIZES=[{id:'small',name:'Small',desc:'Chest logo, up to 4"'},{id:'medium',name:'Medium',desc:'Up to 8" wide'},
+ {id:'large',name:'Large',desc:'Up to 11" wide'},{id:'oversized',name:'Oversized',desc:'Up to 14" wide'}];
+/* Bulk discount, counted across every shirt in the cart */
+function disc(q){return q>=50?.25:q>=24?.2:q>=12?.15:q>=6?.1:0}
+function discNote(q){return q>=50?'25% off':q>=24?'20% off':q>=12?'15% off':q>=6?'10% off':''}
+/* ---------- DATA ---------- */
+/* up = extra for that shirt style */
+var STYLES=[{id:'tee',name:'Classic tee',desc:'100% cotton',up:0},{id:'heavy',name:'Heavyweight',desc:'Boxy fit',up:5},
+ {id:'longsleeve',name:'Long sleeve',desc:'Soft cotton',up:8},{id:'hoodie',name:'Hoodie',desc:'Fleece lined',up:22}];
 var COLORS=[{id:'white',name:'White',hex:'#f7f7f5'},{id:'black',name:'Black',hex:'#1d1d1f'},{id:'navy',name:'Navy',hex:'#1f2a44'},
  {id:'grey',name:'Heather grey',hex:'#b9b8b4'},{id:'red',name:'Red',hex:'#c8323a'},{id:'royal',name:'Royal blue',hex:'#2a52be'},
  {id:'forest',name:'Forest green',hex:'#2f5236'},{id:'maroon',name:'Maroon',hex:'#6b1f2a'},{id:'sand',name:'Sand',hex:'#d8c7a1'},
@@ -16,14 +27,13 @@ var COLORS_IN_STOCK=['black','red','white'];      // add colour ids from the COL
 var SIZES_IN_STOCK=['xs','s','m','l','xl','2xl','3xl','4xl'];  // remove a size if you run out
 function inStock(list,id){return list.indexOf(id)>-1}
 
-var BACK_PRINT=6;
 var FONTS=['Inter','Anton','Bebas Neue','Oswald','Graduate','Bungee','Permanent Marker','Pacifico','Lobster','Dancing Script','Playfair Display'];
 var TEXT_COLORS=['#ffffff','#111111','#e8483c','#f2b705','#2a52be','#2f8f4e','#7b3fa0','#ff7ab6','#c0c0c0','#d4af37'];
 var CLIPS=['★','♥','⚡','👑','🔥','⚽','🏀','🏈','⚾','🎂','🎉','🌸','🦋','🐾','🎵','✝','☮','♛','✈','☀'];
 /* print area, in canvas coords (600x680) */
 var AREA={front:{x:190,y:185,w:220,h:290},back:{x:180,y:170,w:240,h:320}};
 
-var state={style:'tee',color:'white',size:'m',qty:1,mixed:false,mix:{},view:'front',sel:null,els:{front:[],back:[]}};
+var state={style:'tee',color:'white',size:'m',qty:1,frontSize:'large',backSize:'large',mixed:false,mix:{},view:'front',sel:null,els:{front:[],back:[]}};
 var cart=[];try{cart=JSON.parse(localStorage.getItem('ct73cart'))||[]}catch(e){}
 /* drop any saved cart items that are no longer in stock */
 cart=cart.filter(function(i){return inStock(STYLES_IN_STOCK,i.style)&&inStock(COLORS_IN_STOCK,i.color)&&itemLines(i).every(function(l){return inStock(SIZES_IN_STOCK,l.size)})});
@@ -229,13 +239,23 @@ function build(){
 
  $('styleOpts').innerHTML=STYLES.map(function(s){var ok=inStock(STYLES_IN_STOCK,s.id);
   return '<button class="opt'+(ok?'':' unavailable')+'" data-v="'+s.id+'"'+(ok?'':' disabled title="Not available at the moment"')+'>'+s.name+
-   (ok?'<small>'+s.desc+' &middot; $'+s.price+'</small>':'<span class="soon">Not available at the moment</span>')+'</button>'}).join('');
+   (ok?'<small>'+s.desc+' &middot; '+(s.up?'+$'+s.up:'from $'+PRINT.small)+'</small>':'<span class="soon">Not available at the moment</span>')+'</button>'}).join('');
  $('colorOpts').innerHTML=COLORS.map(function(c){var ok=inStock(COLORS_IN_STOCK,c.id);
   return '<button class="sw'+(ok?'':' unavailable')+'" title="'+c.name+(ok?'':' (coming soon)')+'" data-v="'+c.id+'" style="background:'+c.hex+'"'+(ok?'':' disabled')+'></button>'}).join('');
  if(COLORS_IN_STOCK.length<COLORS.length)$('colorOpts').insertAdjacentHTML('afterend','<p class="stock-note">Greyed-out colours are coming soon.</p>');
  $('sizeOpts').innerHTML=SIZES.map(function(s){var ok=inStock(SIZES_IN_STOCK,s[0]);
   return '<button class="opt'+(ok?'':' unavailable')+'" data-v="'+s[0]+'"'+(ok?'':' disabled title="Sold out"')+'>'+s[0].toUpperCase()+
    (ok?(s[1]?'<small>+$'+s[1]+'</small>':''):'<span class="soon">Sold out</span>')+'</button>'}).join('');
+ // design size picker (front and back)
+ css.textContent+='.ps-box{margin:14px 0 6px}.ps-title{font-weight:700;margin:0 0 4px}.ps-side{margin:6px 0}.ps-side.hidden{display:none}'+
+  '.ps-side b{display:block;font-size:13px;margin:0 0 4px}.ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}'+
+  '.ps-grid .opt small{display:block}';
+ var psRow=function(side){return '<div class="ps-side hidden" id="ps-'+side+'"><b>'+(side==='front'?'Front':'Back')+' design</b><div class="ps-grid">'+
+  PRINT_SIZES.map(function(z){return '<button type="button" class="opt ps-opt" data-side="'+side+'" data-ps="'+z.id+'">'+z.name+'<small>'+z.desc+'</small><small class="ps-price"></small></button>'}).join('')+'</div></div>'};
+ $('styleOpts').insertAdjacentHTML('afterend','<div class="ps-box" id="psBox"><p class="ps-title">Design size</p>'+
+  '<p class="hint" id="psHint">Add a design to the shirt, then pick how big it will print.</p>'+psRow('front')+psRow('back')+'</div>');
+ $('psBox').addEventListener('click',function(ev){var b=ev.target.closest('[data-ps]');if(!b)return;
+  state[b.getAttribute('data-side')+'Size']=b.getAttribute('data-ps');update()});
  // group order: different sizes for one design
  css.textContent+='.mix-toggle{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:600;cursor:pointer}'+
   '.mix-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:6px 0 4px}.mix-grid.hidden{display:none}'+
@@ -308,8 +328,13 @@ function build(){
    if(!b||b.disabled||b.classList.contains('unavailable'))return;   // can't pick out-of-stock options
    state[p[1]]=b.getAttribute('data-v');update()})});
 }
-function unitFor(size){var s=find(STYLES,state.style).price,up=SIZES.filter(function(z){return z[0]===size})[0][1];
- return s+up+(state.els.front.length&&state.els.back.length?BACK_PRINT:0)}
+/* same maths as the checkout: print price by design size + style extra + size extra */
+function priceOf(style,size,front,back,frontSize,backSize){
+ var st=find(STYLES,style),z=SIZES.filter(function(x){return x[0]===size})[0];
+ var fs=PRINT[frontSize]?frontSize:'large',bs=PRINT[backSize]?backSize:'large',p;
+ if(front&&back)p=PRINT[fs]+BACK_ADD[bs];else if(back)p=PRINT[bs];else p=PRINT[fs];
+ return p+(st?st.up:0)+(z?z[1]:0)}
+function unitFor(size){return priceOf(state.style,size,state.els.front.length>0,state.els.back.length>0,state.frontSize,state.backSize)}
 function unitPrice(){return unitFor(state.size)}
 /* the sizes being ordered right now: one size, or a group breakdown */
 function lines(){
@@ -318,18 +343,25 @@ function lines(){
 function totalQty(L){return L.reduce(function(s,l){return s+l.qty},0)}
 function syncMix(){document.querySelectorAll('#mixGrid input').forEach(function(i){i.value=state.mix[i.getAttribute('data-s')]||0})}
 function sizeText(L){return L.map(function(l){return l.size.toUpperCase()+' &times; '+l.qty}).join(', ')}
-function disc(q){return q>=12?.2:q>=6?.1:0}
+function cartShirts(){return cart.reduce(function(s,i){return s+totalQty(itemLines(i))},0)}
 function update(){
  drawGarment($('shirtCanvas').getContext('2d'),state.style,find(COLORS,state.color).hex,state.view);
  document.querySelectorAll('#styleOpts .opt,#sizeOpts .opt,#colorOpts .sw').forEach(function(b){
   var v=b.getAttribute('data-v');b.classList.toggle('active',v===state.style||v===state.color||v===state.size)});
  $('colorName').textContent=find(COLORS,state.color).name;
- var L=lines(),q=totalQty(L),sub=L.reduce(function(s,l){return s+l.unit*l.qty},0),d=disc(q),t=sub*(1-d);
- if(state.mixed)$('mixTotal').textContent='Total shirts: '+q+(q>=12?' (20% off)':q>=6?' (10% off)':q?' - order 6+ to save 10%':'');
+ // design size picker: show a row for each printed side, with live prices
+ var hasF=state.els.front.length>0,hasB=state.els.back.length>0;
+ $('ps-front').classList.toggle('hidden',!hasF);$('ps-back').classList.toggle('hidden',!hasB);$('psHint').classList.toggle('hidden',hasF||hasB);
+ document.querySelectorAll('.ps-opt').forEach(function(b){var side=b.getAttribute('data-side'),z=b.getAttribute('data-ps');
+  b.classList.toggle('active',state[side+'Size']===z);
+  b.querySelector('.ps-price').textContent=side==='back'&&hasF?'+$'+BACK_ADD[z]:'$'+PRINT[z]});
+ var L=lines(),q=totalQty(L),sub=L.reduce(function(s,l){return s+l.unit*l.qty},0),all=cartShirts()+q,d=disc(all),t=sub*(1-d);
+ if(state.mixed)$('mixTotal').textContent='Total shirts: '+q+(d?' ('+discNote(all)+' with your cart)':q?' - order 6+ to save 10%':'');
  $('sumLines').innerHTML='<div><span>'+find(STYLES,state.style).name+', '+find(COLORS,state.color).name+'</span></div>'+
   (L.length?L.map(function(l){return '<div><span>'+l.size.toUpperCase()+': $'+l.unit.toFixed(2)+' &times; '+l.qty+'</span><span>$'+(l.unit*l.qty).toFixed(2)+'</span></div>'}).join(''):'<div><span>Pick at least one size</span></div>')+
-  (state.els.front.length&&state.els.back.length?'<div><span>Front + back print</span><span>incl. $'+BACK_PRINT+'</span></div>':'')+
-  (d?'<div><span>Bulk discount '+d*100+'%</span><span>-$'+(sub*d).toFixed(2)+'</span></div>':'');
+  (hasF?'<div><span>Front design: '+find(PRINT_SIZES,state.frontSize).name+'</span></div>':'')+
+  (hasB?'<div><span>Back design: '+find(PRINT_SIZES,state.backSize).name+(hasF?' (+$'+BACK_ADD[state.backSize]+')':'')+'</span></div>':'')+
+  (d?'<div><span>Bulk discount '+Math.round(d*100)+'%'+(all>q?' (counts your cart)':'')+'</span><span>-$'+(sub*d).toFixed(2)+'</span></div>':'');
  $('sumTotal').textContent='$'+t.toFixed(2);
  var hasDesign=!!(state.els.front.length||state.els.back.length);
  $('addCart').disabled=!hasDesign||!q;
@@ -361,11 +393,14 @@ async function addToCart(){
  var texts=[].concat(state.els.front,state.els.back).filter(function(e){return e.type==='text'}).map(function(e){return '"'+e.text+'" ('+e.font+')'});
  var item={id:Date.now(),style:state.style,styleName:find(STYLES,state.style).name,color:state.color,colorName:find(COLORS,state.color).name,
   size:L.length>1?'mixed':L[0].size,qty:totalQty(L),lines:L,front:!!f,back:!!b,unit:L[0].unit,
-  summary:'Print: '+(f&&b?'front + back':f?'front':'back')+(texts.length?'. Text: '+texts.join(', '):''),
+  frontSize:f?state.frontSize:null,backSize:b?state.backSize:null,
+  summary:'Print: '+(f&&b?'front ('+state.frontSize+') + back ('+state.backSize+')':f?'front ('+state.frontSize+')':'back ('+state.backSize+')')+(texts.length?'. Text: '+texts.join(', '):''),
   files:{front:f&&f.file,back:b&&b.file},mockups:{front:f&&await shrink(f.mock,500),back:b&&await shrink(b.mock,500)},thumb:await shrink((f||b).mock,160)};
- cart.push(item);saveCart();renderCart();openCart();toast('Added to cart')}
+ cart.push(item);saveCart();renderCart();update();openCart();toast('Added to cart')}
 function itemLines(i){return i.lines&&i.lines.length?i.lines:[{size:i.size,qty:i.qty,unit:i.unit}]}
-function itemTotal(i){var L=itemLines(i);return L.reduce(function(s,l){return s+l.unit*l.qty},0)*(1-disc(totalQty(L)))}
+/* prices are worked out fresh, so older cart items get the new prices too */
+function itemUnit(i,size){return priceOf(i.style,size,i.front,i.back,i.frontSize,i.backSize)}
+function itemTotal(i){return itemLines(i).reduce(function(s,l){return s+itemUnit(i,l.size)*l.qty},0)*(1-disc(cartShirts()))}
 function renderCart(){
  $('cartCount').textContent=cart.reduce(function(s,i){return s+i.qty},0);
  $('cartItems').innerHTML=cart.length?cart.map(function(i){return '<div class="ci"><img src="'+i.thumb+'" alt=""><div><b>'+i.styleName+'</b><br>'+i.colorName+', '+sizeText(itemLines(i))+
@@ -437,7 +472,7 @@ async function submitRequest(ev){ev.preventDefault();var fd=new FormData($('reqF
 async function submitOrder(ev){ev.preventDefault();var fd=new FormData($('coForm')),customer={};fd.forEach(function(v,k){customer[k]=String(v).trim()});
  $('payBtn').disabled=true;$('payBtn').textContent='Preparing secure checkout...';$('coMsg').textContent='';
  try{var r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({customer:customer,items:cart.map(function(i){return{style:i.style,styleName:i.styleName,colorName:i.colorName,size:i.size,qty:i.qty,lines:itemLines(i).map(function(l){return{size:l.size,qty:l.qty}}),front:i.front,back:i.back,summary:i.summary,files:i.files,mockups:i.mockups}})})});
+   body:JSON.stringify({customer:customer,items:cart.map(function(i){return{style:i.style,styleName:i.styleName,colorName:i.colorName,size:i.size,qty:i.qty,lines:itemLines(i).map(function(l){return{size:l.size,qty:l.qty}}),front:i.front,back:i.back,frontSize:i.frontSize||'large',backSize:i.backSize||'large',summary:i.summary,files:i.files,mockups:i.mockups}})})});
   var d=await r.json();if(!r.ok||!d.url)throw new Error(d.error||'Checkout failed');location.href=d.url}
  catch(e){$('coMsg').textContent='Sorry, something went wrong: '+e.message+'. Please try again or email us.';$('payBtn').disabled=false;$('payBtn').textContent='Continue to secure payment'}}
 
@@ -484,7 +519,7 @@ function init(){
  $('stage').addEventListener('pointerdown',function(e){if(e.target.id==='shirtCanvas'||e.target.id==='stage'||e.target.id==='printArea'){state.sel=null;renderEls();syncPanels()}});
  $('vFront').onclick=function(){setView('front')};$('vBack').onclick=function(){setView('back')};
  $('addCart').onclick=addToCart;$('cartOpen').onclick=openCart;$('cartClose').onclick=closeCart;$('overlay').onclick=closeCart;
- $('cartItems').onclick=function(ev){var id=ev.target.getAttribute('data-id');if(id){cart=cart.filter(function(i){return String(i.id)!==id});saveCart();renderCart()}};
+ $('cartItems').onclick=function(ev){var id=ev.target.getAttribute('data-id');if(id){cart=cart.filter(function(i){return String(i.id)!==id});saveCart();renderCart();update()}};
  $('toCheckout').onclick=function(){if(cart.length){closeCart();$('checkout').classList.remove('hidden')}};
  $('coClose').onclick=function(){$('checkout').classList.add('hidden')};$('coForm').onsubmit=submitOrder;
  addEventListener('resize',renderEls);document.fonts.ready.then(renderEls);
