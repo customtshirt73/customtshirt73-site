@@ -5,8 +5,11 @@ var $=function(i){return document.getElementById(i)};
 var PRINT={small:20,medium:23,large:26,oversized:30};
 /* Extra when BOTH front and back are printed, by the back design's size */
 var BACK_ADD={small:5,medium:5,large:8,oversized:8};
-var PRINT_SIZES=[{id:'small',name:'Small',desc:'Chest logo, up to 4"'},{id:'medium',name:'Medium',desc:'Up to 8" wide'},
- {id:'large',name:'Large',desc:'Up to 11" wide'},{id:'oversized',name:'Oversized',desc:'Up to 14" wide'}];
+/* The design size is measured automatically from how big the design is on the shirt.
+   max = biggest side of the design, in inches, for that price band. */
+var PRINT_SIZES=[{id:'small',name:'Small',max:4},{id:'medium',name:'Medium',max:8},{id:'large',name:'Large',max:11},{id:'oversized',name:'Oversized',max:99}];
+/* real size of the print area in inches (front about 11" x 14.5", back 12" x 16") */
+var AREA_INCHES={front:11,back:12};
 /* Bulk discount, counted across every shirt in the cart */
 function disc(q){return q>=50?.25:q>=24?.2:q>=12?.15:q>=6?.1:0}
 function discNote(q){return q>=50?'25% off':q>=24?'20% off':q>=12?'15% off':q>=6?'10% off':''}
@@ -18,6 +21,7 @@ var COLORS=[{id:'white',name:'White',hex:'#f7f7f5'},{id:'black',name:'Black',hex
  {id:'grey',name:'Heather grey',hex:'#b9b8b4'},{id:'red',name:'Red',hex:'#c8323a'},{id:'royal',name:'Royal blue',hex:'#2a52be'},
  {id:'forest',name:'Forest green',hex:'#2f5236'},{id:'maroon',name:'Maroon',hex:'#6b1f2a'},{id:'sand',name:'Sand',hex:'#d8c7a1'},
  {id:'pink',name:'Light pink',hex:'#f4c6cf'},{id:'gold',name:'Gold',hex:'#e7a92b'},{id:'purple',name:'Purple',hex:'#5b3a8c'}];
+/* second number = extra charge for that shirt size (0 = same price for every size) */
 var SIZES=[['xs',0],['s',0],['m',0],['l',0],['xl',0],['2xl',3],['3xl',3],['4xl',5]];
 
 /* ---------- WHAT'S IN STOCK (change these lists when your stock changes) ---------- */
@@ -250,12 +254,9 @@ function build(){
  css.textContent+='.ps-box{margin:14px 0 6px}.ps-title{font-weight:700;margin:0 0 4px}.ps-side{margin:6px 0}.ps-side.hidden{display:none}'+
   '.ps-side b{display:block;font-size:13px;margin:0 0 4px}.ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}'+
   '.ps-grid .opt small{display:block}';
- var psRow=function(side){return '<div class="ps-side hidden" id="ps-'+side+'"><b>'+(side==='front'?'Front':'Back')+' design</b><div class="ps-grid">'+
-  PRINT_SIZES.map(function(z){return '<button type="button" class="opt ps-opt" data-side="'+side+'" data-ps="'+z.id+'">'+z.name+'<small>'+z.desc+'</small><small class="ps-price"></small></button>'}).join('')+'</div></div>'};
  $('styleOpts').insertAdjacentHTML('afterend','<div class="ps-box" id="psBox"><p class="ps-title">Design size</p>'+
-  '<p class="hint" id="psHint">Add a design to the shirt, then pick how big it will print.</p>'+psRow('front')+psRow('back')+'</div>');
- $('psBox').addEventListener('click',function(ev){var b=ev.target.closest('[data-ps]');if(!b)return;
-  state[b.getAttribute('data-side')+'Size']=b.getAttribute('data-ps');update()});
+  '<p class="hint" id="psHint">Add a design and the price follows how big it is: small $'+PRINT.small+', medium $'+PRINT.medium+', large $'+PRINT.large+', oversized $'+PRINT.oversized+'.</p>'+
+  '<p class="ps-side hidden" id="ps-front"></p><p class="ps-side hidden" id="ps-back"></p></div>');
  // group order: different sizes for one design
  css.textContent+='.mix-toggle{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:600;cursor:pointer}'+
   '.mix-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:6px 0 4px}.mix-grid.hidden{display:none}'+
@@ -328,13 +329,24 @@ function build(){
    if(!b||b.disabled||b.classList.contains('unavailable'))return;   // can't pick out-of-stock options
    state[p[1]]=b.getAttribute('data-v');update()})});
 }
+/* measures the design on one side: the box around everything, in inches */
+function designInches(side){var list=state.els[side];if(!list.length)return 0;
+ var a=AREA[side],ratio=a.h/a.w,minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+ list.forEach(function(e){var w=e.size,h=e.size*(e.ar||1)/ratio,r=(e.rot||0)*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));
+  var bw=(w*c+h*ratio*s),bh=(w*s/ratio+h*c);   // box after rotation, in print-area units
+  minX=Math.min(minX,e.x-bw/2);maxX=Math.max(maxX,e.x+bw/2);minY=Math.min(minY,e.y-bh/2);maxY=Math.max(maxY,e.y+bh/2)});
+ var wIn=(Math.min(1,maxX)-Math.max(0,minX))*AREA_INCHES[side],hIn=(Math.min(1,maxY)-Math.max(0,minY))*AREA_INCHES[side]*ratio;
+ return Math.max(0,wIn,hIn)}
+function bandFor(inches){return PRINT_SIZES.filter(function(z){return inches<=z.max})[0].id}
+function measure(){state.frontIn=designInches('front');state.backIn=designInches('back');
+ state.frontSize=bandFor(state.frontIn);state.backSize=bandFor(state.backIn)}
 /* same maths as the checkout: print price by design size + style extra + size extra */
 function priceOf(style,size,front,back,frontSize,backSize){
  var st=find(STYLES,style),z=SIZES.filter(function(x){return x[0]===size})[0];
  var fs=PRINT[frontSize]?frontSize:'large',bs=PRINT[backSize]?backSize:'large',p;
  if(front&&back)p=PRINT[fs]+BACK_ADD[bs];else if(back)p=PRINT[bs];else p=PRINT[fs];
  return p+(st?st.up:0)+(z?z[1]:0)}
-function unitFor(size){return priceOf(state.style,size,state.els.front.length>0,state.els.back.length>0,state.frontSize,state.backSize)}
+function unitFor(size){measure();return priceOf(state.style,size,state.els.front.length>0,state.els.back.length>0,state.frontSize,state.backSize)}
 function unitPrice(){return unitFor(state.size)}
 /* the sizes being ordered right now: one size, or a group breakdown */
 function lines(){
@@ -352,9 +364,9 @@ function update(){
  // design size picker: show a row for each printed side, with live prices
  var hasF=state.els.front.length>0,hasB=state.els.back.length>0;
  $('ps-front').classList.toggle('hidden',!hasF);$('ps-back').classList.toggle('hidden',!hasB);$('psHint').classList.toggle('hidden',hasF||hasB);
- document.querySelectorAll('.ps-opt').forEach(function(b){var side=b.getAttribute('data-side'),z=b.getAttribute('data-ps');
-  b.classList.toggle('active',state[side+'Size']===z);
-  b.querySelector('.ps-price').textContent=side==='back'&&hasF?'+$'+BACK_ADD[z]:'$'+PRINT[z]});
+ measure();
+ ['front','back'].forEach(function(side){var z=state[side+'Size'],price=side==='back'&&hasF?'+$'+BACK_ADD[z]:'$'+PRINT[z];
+  $('ps-'+side).innerHTML='<b>'+(side==='front'?'Front':'Back')+':</b> about '+state[side+'In'].toFixed(1)+'" &rarr; '+find(PRINT_SIZES,z).name+' ('+price+')'});
  var L=lines(),q=totalQty(L),sub=L.reduce(function(s,l){return s+l.unit*l.qty},0),all=cartShirts()+q,d=disc(all),t=sub*(1-d);
  if(state.mixed)$('mixTotal').textContent='Total shirts: '+q+(d?' ('+discNote(all)+' with your cart)':q?' - order 6+ to save 10%':'');
  $('sumLines').innerHTML='<div><span>'+find(STYLES,state.style).name+', '+find(COLORS,state.color).name+'</span></div>'+
