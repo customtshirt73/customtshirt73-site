@@ -330,7 +330,7 @@ function build(){
    state[p[1]]=b.getAttribute('data-v');update()})});
 }
 /* measures the design on one side: the box around everything, in inches */
-function designInches(side){var list=state.els[side];if(!list.length)return 0;
+function designInches(side,list){list=list||state.els[side];if(!list.length)return 0;
  var a=AREA[side],ratio=a.h/a.w,minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
  list.forEach(function(e){var w=e.size,h=e.size*(e.ar||1)/ratio,r=(e.rot||0)*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));
   var bw=(w*c+h*ratio*s),bh=(w*s/ratio+h*c);   // box after rotation, in print-area units
@@ -488,11 +488,60 @@ async function submitOrder(ev){ev.preventDefault();var fd=new FormData($('coForm
   var d=await r.json();if(!r.ok||!d.url)throw new Error(d.error||'Checkout failed');location.href=d.url}
  catch(e){$('coMsg').textContent='Sorry, something went wrong: '+e.message+'. Please try again or email us.';$('payBtn').disabled=false;$('payBtn').textContent='Continue to secure payment'}}
 
+/* ---------- DESIGN IDEAS GALLERY (sample shirts people can start from) ---------- */
+/* Each idea uses colours you stock. x / y = position in the print box (0 to 1), size = width vs the print box. */
+function G(text,font,size,x,y,color,o){o=o||{};return{type:'text',text:text,font:font,color:color,stroke:o.stroke||'#000000',strokeW:o.strokeW||0,
+ curve:o.curve||0,bold:!!o.bold,italic:false,size:size,x:x,y:y,rot:o.rot||0}}
+var GALLERY=[
+ {name:'Family reunion',color:'white',els:[G('THE JOHNSONS','Graduate',.9,.5,.2,'#111111',{curve:30}),G('FAMILY REUNION','Bebas Neue',.95,.5,.47,'#e8483c'),G('2026','Anton',.4,.5,.68,'#111111')]},
+ {name:'Birthday squad',color:'black',els:[G('🎉','Inter',.3,.5,.14,'#ffffff'),G('Birthday','Pacifico',.85,.5,.38,'#ffffff'),G('SQUAD','Anton',.7,.5,.62,'#f2b705')]},
+ {name:'Sports team',color:'red',els:[G('TIGERS','Graduate',.9,.5,.22,'#ffffff',{curve:25}),G('23','Anton',.5,.5,.6,'#ffffff',{stroke:'#111111',strokeW:3})]},
+ {name:'Hometown pride',color:'black',els:[G('★ COLUMBUS ★','Bebas Neue',.9,.5,.28,'#ffffff'),G('OHIO','Anton',.7,.5,.52,'#e8483c'),G('614','Oswald',.3,.5,.72,'#ffffff')]},
+ {name:'Class of 2026',color:'white',els:[G('CLASS OF','Bebas Neue',.6,.5,.16,'#111111'),G('2026','Anton',.7,.5,.42,'#e8483c'),G('Graduate','Permanent Marker',.75,.5,.7,'#111111')]},
+ {name:'Good vibes',color:'red',els:[G('☀','Inter',.3,.5,.18,'#f2b705'),G('Good Vibes','Lobster',.9,.5,.45,'#ffffff'),G('ONLY','Oswald',.35,.5,.64,'#ffffff')]},
+ {name:'Your business logo',color:'white',els:[G('Your Business','Playfair Display',.45,.3,.12,'#111111',{bold:true}),G('EST. 2026','Inter',.26,.3,.21,'#e8483c')]},
+ {name:'Mama bear',color:'black',els:[G('MAMA','Graduate',.85,.5,.3,'#ffffff'),G('🐾','Inter',.25,.5,.52,'#ffffff'),G('BEAR','Graduate',.85,.5,.72,'#ffffff')]}
+];
+function galleryList(g){return g.els.map(function(e){
+ var c=JSON.parse(JSON.stringify(e)),tc=textCanvas(c,120);c.ar=tc.height/tc.width;return c})}
+function drawGallery(){
+ document.querySelectorAll('#galleryGrid canvas').forEach(function(cv){var g=GALLERY[+cv.getAttribute('data-g')],list=galleryList(g);
+  var ctx=cv.getContext('2d');drawGarment(ctx,'tee',find(COLORS,g.color).hex,'front');drawEls(ctx,list,AREA.front,1);
+  var band=bandFor(designInches('front',list));
+  cv.parentNode.querySelector('.g-price').textContent='from $'+priceOf('tee','m',true,false,band,band)})}
+function useGallery(i){var g=GALLERY[i];snapshot();
+ if(inStock(COLORS_IN_STOCK,g.color))state.color=g.color;state.style='tee';
+ var list=galleryList(g);list.forEach(function(e){e.id=uid++});
+ state.els={front:list,back:[]};state.sel=null;setView('front');renderEls();update();
+ $('design').scrollIntoView({behavior:'smooth'});toast('Design added. Tap any text to change it to yours.')}
+function buildGallery(){
+ var anchor=$('design');if(!anchor)return;
+ var css=document.createElement('style');
+ css.textContent='.gallery{padding:48px 16px;max-width:1200px;margin:0 auto}.gallery h2{margin:0 0 6px;text-align:center}'+
+  '.gallery .g-sub{text-align:center;margin:0 0 24px;opacity:.75}'+
+  '.g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}'+
+  '.g-card{border:1px solid rgba(0,0,0,.1);border-radius:16px;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}'+
+  '.g-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.12)}'+
+  '.g-card canvas{width:100%;height:auto;display:block;background:linear-gradient(180deg,#f3f2ef,#e7e5e0)}'+
+  '.g-info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}.g-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}'+
+  '.g-name{font-weight:700}.g-price{font-size:13px;opacity:.7;white-space:nowrap}';
+ document.head.appendChild(css);
+ anchor.insertAdjacentHTML('beforebegin','<section class="gallery" id="ideas"><h2>Need ideas? Start with one of these</h2>'+
+  '<p class="g-sub">Pick a design, then change the words, colours and size to make it yours.</p><div class="g-grid" id="galleryGrid">'+
+  GALLERY.map(function(g,i){return '<div class="g-card"><canvas width="600" height="680" data-g="'+i+'" aria-label="'+g.name+' shirt design"></canvas>'+
+   '<div class="g-info"><div class="g-row"><span class="g-name">'+g.name+'</span><span class="g-price"></span></div>'+
+   '<button class="btn accent block" type="button" data-use="'+i+'">Make it mine</button></div></div>'}).join('')+'</div></section>');
+ $('galleryGrid').addEventListener('click',function(ev){var b=ev.target.closest('[data-use]');if(b)useGallery(+b.getAttribute('data-use'))});
+ var fonts={};GALLERY.forEach(function(g){g.els.forEach(function(e){fonts[e.font]=1})});
+ drawGallery();
+ Promise.all(Object.keys(fonts).map(function(f){return document.fonts.load('400 40px "'+f+'"').catch(function(){})})).then(drawGallery);
+ document.fonts.ready.then(drawGallery)}
+
 /* ---------- INIT ---------- */
 function setView(v){state.view=v;state.sel=null;$('vFront').classList.toggle('active',v==='front');$('vBack').classList.toggle('active',v==='back');syncPanels();update();renderEls()}
 function editSel(fn){var e=selEl();if(!e)return;fn(e);renderEls();update()}
 function init(){
- build();update();renderEls();renderCart();syncPanels();
+ build();buildGallery();update();renderEls();renderCart();syncPanels();
  document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('active',x===b)});
   document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('hidden',t.id!=='tab-'+b.getAttribute('data-tab'))})})});
