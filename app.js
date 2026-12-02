@@ -489,30 +489,80 @@ async function submitOrder(ev){ev.preventDefault();var fd=new FormData($('coForm
  catch(e){$('coMsg').textContent='Sorry, something went wrong: '+e.message+'. Please try again or email us.';$('payBtn').disabled=false;$('payBtn').textContent='Continue to secure payment'}}
 
 /* ---------- DESIGN IDEAS GALLERY (sample shirts people can start from) ---------- */
-/* Each idea uses colours you stock. x / y = position in the print box (0 to 1), size = width vs the print box. */
+/* Artwork for the sample shirts, drawn as SVG and turned into PNG pictures when the page loads. */
+function rays(n,c1,c2){var r='';for(var i=0;i<n;i++)r+='<polygon points="0,0 -22,-200 22,-200" fill="'+(i%2?c2:c1)+'" transform="rotate('+(i*360/n)+')"/>';return r}
+function stars(n,R,size,col){var r='';for(var i=0;i<n;i++){var a=(i/n)*Math.PI*2-Math.PI/2,x=Math.cos(a)*R,y=Math.sin(a)*R;
+ r+='<polygon fill="'+col+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+size+')" points="0,-10 2.9,-3.1 9.5,-3.1 4.1,1.2 5.9,8.1 0,4 -5.9,8.1 -4.1,1.2 -9.5,-3.1 -2.9,-3.1"/>'}return r}
+function leaves(side){var r='';for(var i=0;i<9;i++){var a=(110+i*16)*Math.PI/180,x=Math.cos(a)*150*side,y=Math.sin(a)*150;
+ r+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="12" ry="28" fill="#d4af37" transform="rotate('+((side>0?-1:1)*(i*16-70))+' '+x.toFixed(1)+' '+y.toFixed(1)+')"/>'}return r}
+var GFX_SVG={
+ burst:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><defs><clipPath id="c"><circle r="195"/></clipPath></defs><g clip-path="url(#c)">'+rays(24,'#f2b705','#e8483c')+'</g><circle r="120" fill="#111"/><circle r="120" fill="none" stroke="#fff" stroke-width="6"/></svg>',
+ shield:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460"><path d="M200 10 L380 70 L360 260 Q340 380 200 450 Q60 380 40 260 L20 70 Z" fill="#111" stroke="#fff" stroke-width="14"/><path d="M200 45 L345 95 L328 255 Q310 355 200 412 Q90 355 72 255 L55 95 Z" fill="none" stroke="#f2b705" stroke-width="6"/>'+
+  '<path d="M80 150 L320 150 L310 190 L90 190 Z" fill="#e8483c"/></svg>',
+ badge:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><circle r="190" fill="#e8483c"/><circle r="172" fill="none" stroke="#fff" stroke-width="6"/><circle r="120" fill="#111" stroke="#fff" stroke-width="6"/>'+stars(12,146,1.3,'#fff')+'</svg>',
+ sunset:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><defs><clipPath id="s"><circle r="190"/></clipPath><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b705"/><stop offset=".55" stop-color="#ff7a3d"/><stop offset="1" stop-color="#e8483c"/></linearGradient></defs>'+
+  '<g clip-path="url(#s)"><rect x="-200" y="-200" width="400" height="400" fill="url(#g)"/><circle cy="10" r="85" fill="#fff3c4"/>'+
+  '<rect x="-200" y="40" width="400" height="14" fill="#fff3c4" opacity=".0"/><g fill="#e8483c"><rect x="-200" y="20" width="400" height="10"/><rect x="-200" y="45" width="400" height="12"/><rect x="-200" y="72" width="400" height="14"/></g>'+
+  '<path d="M-200 200 L-200 90 L-110 0 L-50 60 L20 -20 L110 80 L160 40 L200 70 L200 200 Z" fill="#2b1d2e"/><path d="M-110 0 L-85 25 L-100 22 L-110 35 L-120 20 L-135 25 Z M20 -20 L48 12 L30 8 L20 22 L8 8 L-8 12 Z" fill="#fff"/></g>'+
+  '<circle r="190" fill="none" stroke="#111" stroke-width="10"/></svg>',
+ laurel:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400"><g>'+leaves(1)+leaves(-1)+'</g>'+stars(1,-170,2.2,'#d4af37').replace('translate(','translate(').replace(/translate\([^)]*\)/,'translate(0 -165)')+'</svg>',
+ splash:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><path d="M60 150 C40 80 120 40 170 70 C200 20 290 30 300 90 C370 90 380 170 330 200 C350 260 260 280 220 240 C180 290 90 270 100 220 C40 220 30 170 60 150 Z" fill="#ff7ab6"/>'+
+  '<path d="M110 160 C100 110 160 90 190 110 C215 75 270 85 275 125 C320 130 320 180 290 195 C295 235 240 240 220 215 C190 245 140 235 145 205 C110 205 100 175 110 160 Z" fill="#f2b705"/><circle cx="345" cy="70" r="16" fill="#ff7ab6"/><circle cx="45" cy="240" r="12" fill="#f2b705"/><circle cx="370" cy="250" r="9" fill="#ff7ab6"/><circle cx="30" cy="80" r="8" fill="#f2b705"/></svg>',
+ ribbon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120"><path d="M10 40 L60 40 L60 100 L10 100 L30 70 Z M390 40 L340 40 L340 100 L390 100 L370 70 Z" fill="#a8282f"/><rect x="45" y="20" width="310" height="70" rx="4" fill="#e8483c"/><path d="M45 90 L60 100 L60 90 Z M355 90 L340 100 L340 90 Z" fill="#6b1f2a"/></svg>',
+ paw:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="#f2b705"><ellipse cx="200" cy="270" rx="105" ry="90"/><ellipse cx="95" cy="160" rx="40" ry="52" transform="rotate(-20 95 160)"/><ellipse cx="160" cy="95" rx="40" ry="55"/><ellipse cx="240" cy="95" rx="40" ry="55"/><ellipse cx="305" cy="160" rx="40" ry="52" transform="rotate(20 305 160)"/></svg>'
+};
+/* Full-colour artwork saved as files next to index.html on GitHub */
+var GFX_FILES={xmasCat:'christmas-mood.webp',santaDog:'dear-santa.webp'};
+var GFX={};   // finished pictures, filled in by loadGfx()
+function loadFiles(){return Promise.all(Object.keys(GFX_FILES).map(function(k){return new Promise(function(res){
+ var im=new Image();im.onload=function(){GFX[k]={src:GFX_FILES[k],ar:im.naturalHeight/im.naturalWidth,img:im};res()};im.onerror=function(){res()};im.src=GFX_FILES[k]})}))}
+function loadGfx(){return Promise.all([loadFiles()].concat(Object.keys(GFX_SVG).map(function(k){return new Promise(function(res){
+ var im=new Image();im.onload=function(){var w=im.naturalWidth||400,h=im.naturalHeight||400,sc=1000/Math.max(w,h),c=document.createElement('canvas');
+  c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  var png=new Image();png.onload=function(){GFX[k]={src:c.toDataURL('image/png'),ar:c.height/c.width,img:png};res()};png.src=c.toDataURL('image/png')};
+ im.onerror=function(){res()};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(GFX_SVG[k])})})))}
+/* G = a line of text, P = a picture. x / y = position in the print box (0 to 1), size = width vs the print box. */
 function G(text,font,size,x,y,color,o){o=o||{};return{type:'text',text:text,font:font,color:color,stroke:o.stroke||'#000000',strokeW:o.strokeW||0,
  curve:o.curve||0,bold:!!o.bold,italic:false,size:size,x:x,y:y,rot:o.rot||0}}
+function P(key,size,x,y,rot){return{type:'img',gfx:key,size:size,x:x,y:y,rot:rot||0}}
 var GALLERY=[
- {name:'Family reunion',color:'white',els:[G('THE JOHNSONS','Graduate',.9,.5,.2,'#111111',{curve:30}),G('FAMILY REUNION','Bebas Neue',.95,.5,.47,'#e8483c'),G('2026','Anton',.4,.5,.68,'#111111')]},
- {name:'Birthday squad',color:'black',els:[G('🎉','Inter',.3,.5,.14,'#ffffff'),G('Birthday','Pacifico',.85,.5,.38,'#ffffff'),G('SQUAD','Anton',.7,.5,.62,'#f2b705')]},
- {name:'Sports team',color:'red',els:[G('TIGERS','Graduate',.9,.5,.22,'#ffffff',{curve:25}),G('23','Anton',.5,.5,.6,'#ffffff',{stroke:'#111111',strokeW:3})]},
- {name:'Hometown pride',color:'black',els:[G('★ COLUMBUS ★','Bebas Neue',.9,.5,.28,'#ffffff'),G('OHIO','Anton',.7,.5,.52,'#e8483c'),G('614','Oswald',.3,.5,.72,'#ffffff')]},
- {name:'Class of 2026',color:'white',els:[G('CLASS OF','Bebas Neue',.6,.5,.16,'#111111'),G('2026','Anton',.7,.5,.42,'#e8483c'),G('Graduate','Permanent Marker',.75,.5,.7,'#111111')]},
- {name:'Good vibes',color:'red',els:[G('☀','Inter',.3,.5,.18,'#f2b705'),G('Good Vibes','Lobster',.9,.5,.45,'#ffffff'),G('ONLY','Oswald',.35,.5,.64,'#ffffff')]},
- {name:'Your business logo',color:'white',els:[G('Your Business','Playfair Display',.45,.3,.12,'#111111',{bold:true}),G('EST. 2026','Inter',.26,.3,.21,'#e8483c')]},
- {name:'Mama bear',color:'black',els:[G('MAMA','Graduate',.85,.5,.3,'#ffffff'),G('🐾','Inter',.25,.5,.52,'#ffffff'),G('BEAR','Graduate',.85,.5,.72,'#ffffff')]}
+ {name:'Christmas mood',color:'black',els:[P('xmasCat',1,.5,.42)]},
+ {name:'Dear Santa',color:'white',els:[P('santaDog',1,.5,.42)]},
+ {name:'Birthday squad',color:'black',els:[P('burst',.95,.5,.42),G('Birthday','Pacifico',.62,.5,.36,'#ffffff',{stroke:'#111111',strokeW:6,rot:-6}),
+   G('SQUAD','Anton',.5,.5,.5,'#f2b705',{stroke:'#111111',strokeW:6}),G('🎉','Inter',.2,.82,.14,'#ffffff')]},
+ {name:'Sports team',color:'red',els:[P('shield',.82,.5,.45),G('TIGERS','Graduate',.62,.5,.34,'#ffffff',{stroke:'#111111',strokeW:4}),
+   G('23','Anton',.42,.5,.56,'#f2b705',{stroke:'#111111',strokeW:6}),G('★ ★ ★','Inter',.3,.5,.73,'#ffffff')]},
+ {name:'Hometown pride',color:'black',els:[P('badge',.95,.5,.42),G('COLUMBUS','Graduate',.62,.5,.2,'#ffffff',{curve:45}),
+   G('OHIO','Anton',.42,.5,.4,'#ffffff',{stroke:'#e8483c',strokeW:4}),G('614','Bebas Neue',.22,.5,.53,'#f2b705')]},
+ {name:'Adventure awaits',color:'white',els:[P('sunset',.85,.5,.38),G('Adventure','Lobster',.95,.5,.72,'#111111',{stroke:'#ffffff',strokeW:3}),
+   G('AWAITS','Bebas Neue',.55,.5,.86,'#e8483c')]},
+ {name:'Class of 2026',color:'white',els:[P('laurel',.95,.5,.42),G('CLASS OF','Bebas Neue',.45,.5,.27,'#111111'),
+   G('2026','Anton',.5,.5,.44,'#e8483c',{stroke:'#111111',strokeW:5}),G('Graduate','Permanent Marker',.5,.5,.6,'#111111')]},
+ {name:'Family reunion',color:'white',els:[G('THE JOHNSONS','Graduate',.9,.5,.2,'#111111',{curve:35}),P('ribbon',1,.5,.42),
+   G('FAMILY REUNION','Bebas Neue',.72,.5,.41,'#ffffff'),G('2026','Anton',.4,.5,.6,'#e8483c',{stroke:'#111111',strokeW:4}),G('♥','Inter',.14,.5,.75,'#e8483c')]}
 ];
-function galleryList(g){return g.els.map(function(e){
- var c=JSON.parse(JSON.stringify(e)),tc=textCanvas(c,120);c.ar=tc.height/tc.width;return c})}
+/* copies an idea's pieces, ready to draw or load into the designer */
+function galleryList(g){return g.els.map(function(e){var c=JSON.parse(JSON.stringify(e));
+ if(c.type==='img'){var art=GFX[c.gfx];if(!art)return null;c.src=art.src;c.ar=art.ar;delete c.gfx}
+ else{var tc=textCanvas(c,120);c.ar=tc.height/tc.width}
+ return c}).filter(Boolean)}
+/* draws pictures from the ready-made PNGs so they appear straight away */
+function drawGalleryEls(ctx,list,area){list.forEach(function(e){
+ var art=null;if(e.type==='img')Object.keys(GFX).forEach(function(k){if(GFX[k].src===e.src)art=GFX[k].img});
+ var src=e.type==='text'?textCanvas(e,160):art;if(!src)return;
+ var w=e.size*area.w,h=w*e.ar;ctx.save();ctx.translate(area.x+e.x*area.w,area.y+e.y*area.h);ctx.rotate(e.rot*Math.PI/180);
+ ctx.drawImage(src,-w/2,-h/2,w,h);ctx.restore()})}
 function drawGallery(){
  document.querySelectorAll('#galleryGrid canvas').forEach(function(cv){var g=GALLERY[+cv.getAttribute('data-g')],list=galleryList(g);
-  var ctx=cv.getContext('2d');drawGarment(ctx,'tee',find(COLORS,g.color).hex,'front');drawEls(ctx,list,AREA.front,1);
+  var missing=g.els.some(function(e){return e.type==='img'&&!GFX[e.gfx]});cv.closest('.g-card').style.display=missing?'none':'';if(missing)return;
+  var ctx=cv.getContext('2d');drawGarment(ctx,'tee',find(COLORS,g.color).hex,'front');drawGalleryEls(ctx,list,AREA.front);
   var band=bandFor(designInches('front',list));
   cv.parentNode.querySelector('.g-price').textContent='from $'+priceOf('tee','m',true,false,band,band)})}
 function useGallery(i){var g=GALLERY[i];snapshot();
  if(inStock(COLORS_IN_STOCK,g.color))state.color=g.color;state.style='tee';
  var list=galleryList(g);list.forEach(function(e){e.id=uid++});
  state.els={front:list,back:[]};state.sel=null;setView('front');renderEls();update();
+ setTimeout(function(){renderEls();update()},300);   // redraw once pictures have loaded
  $('design').scrollIntoView({behavior:'smooth'});toast('Design added. Tap any text to change it to yours.')}
 function buildGallery(){
  var anchor=$('design');if(!anchor)return;
@@ -522,7 +572,7 @@ function buildGallery(){
   '.g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}'+
   '.g-card{border:1px solid rgba(0,0,0,.1);border-radius:16px;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}'+
   '.g-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.12)}'+
-  '.g-card canvas{width:100%;height:auto;display:block;background:linear-gradient(180deg,#f3f2ef,#e7e5e0)}'+
+  '.g-card canvas{width:100%;height:auto;display:block;background:radial-gradient(circle at 50% 40%,#ffffff,#e9e6e0)}'+
   '.g-info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}.g-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}'+
   '.g-name{font-weight:700}.g-price{font-size:13px;opacity:.7;white-space:nowrap}';
  document.head.appendChild(css);
@@ -532,16 +582,58 @@ function buildGallery(){
    '<div class="g-info"><div class="g-row"><span class="g-name">'+g.name+'</span><span class="g-price"></span></div>'+
    '<button class="btn accent block" type="button" data-use="'+i+'">Make it mine</button></div></div>'}).join('')+'</div></section>');
  $('galleryGrid').addEventListener('click',function(ev){var b=ev.target.closest('[data-use]');if(b)useGallery(+b.getAttribute('data-use'))});
- var fonts={};GALLERY.forEach(function(g){g.els.forEach(function(e){fonts[e.font]=1})});
- drawGallery();
- Promise.all(Object.keys(fonts).map(function(f){return document.fonts.load('400 40px "'+f+'"').catch(function(){})})).then(drawGallery);
- document.fonts.ready.then(drawGallery)}
+ var fonts={};GALLERY.forEach(function(g){g.els.forEach(function(e){if(e.font)fonts[e.font]=1})});
+ Promise.all([loadGfx()].concat(Object.keys(fonts).map(function(f){return document.fonts.load('400 40px "'+f+'"').catch(function(){})}))).then(drawGallery);
+ document.fonts.ready.then(function(){if(Object.keys(GFX).length)drawGallery()})}
+
+/* ---------- SELLING SECTIONS: trust strip, how it works, group order banner ---------- */
+function buildPromo(){
+ var ideas=$('ideas');if(!ideas)return;
+ var css=document.createElement('style');
+ css.textContent='.promo-wrap{max-width:1200px;margin:0 auto;padding:0 16px}'+
+  '.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:32px auto 0}'+
+  '.trust>div{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(232,72,60,.08);font-size:14px;line-height:1.3}'+
+  '.trust span{font-size:24px}.trust b{display:block}'+
+  '.how{padding:44px 0 4px}.how h2,.group h2{margin:0 0 6px;text-align:center}.how .g-sub{text-align:center;margin:0 0 22px;opacity:.75}'+
+  '.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;counter-reset:st}'+
+  '.step{padding:20px;border-radius:16px;border:1px solid rgba(0,0,0,.1);position:relative}'+
+  '.step:before{counter-increment:st;content:counter(st);display:inline-flex;width:34px;height:34px;border-radius:50%;background:#e8483c;color:#fff;font-weight:800;align-items:center;justify-content:center;margin-bottom:10px}'+
+  '.step b{display:block;font-size:17px;margin-bottom:4px}.step p{margin:0;opacity:.8;font-size:14px}'+
+  '.group{margin:8px auto 48px;padding:32px 24px;border-radius:20px;background:#111;color:#fff;text-align:center}'+
+  '.group p{margin:0 0 18px;opacity:.85}.tiers{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 0 22px}'+
+  '.tier{padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.08);min-width:110px}.tier b{display:block;font-size:22px;color:#f2b705}.tier small{opacity:.8}'+
+  '.group-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.group-btns .btn{min-width:200px}'+
+  '.group-btns .ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}';
+ document.head.appendChild(css);
+ ideas.insertAdjacentHTML('beforebegin','<div class="promo-wrap">'+
+  '<div class="trust">'+
+   '<div><span>📍</span><div><b>Printed locally</b>Right here in Columbus, Ohio</div></div>'+
+   '<div><span>🚚</span><div><b>Free pickup or USPS shipping</b>Pick up inside Saraga International Grocery</div></div>'+
+   '<div><span>👕</span><div><b>No minimum order</b>Order 1 shirt or 100</div></div>'+
+   '<div><span>🎨</span><div><b>Free design help</b>Send your idea, see it before you pay</div></div>'+
+  '</div>'+
+  '<section class="how"><h2>How it works</h2><p class="g-sub">Your own shirt in three easy steps.</p><div class="steps">'+
+   '<div class="step"><b>Design it</b><p>Add your words, photos or logo, or start from one of our ideas below.</p></div>'+
+   '<div class="step"><b>We print it</b><p>We print every shirt ourselves, with care.</p></div>'+
+   '<div class="step"><b>Pick up or ship</b><p>Collect it free in Columbus, or we ship it to your door by USPS.</p></div>'+
+  '</div></section></div>');
+ ideas.insertAdjacentHTML('afterend','<div class="promo-wrap"><section class="group" id="groupOrders">'+
+  '<h2>Ordering for a team, family or business?</h2><p>The more shirts in your cart, the more you save. Mix sizes in one order.</p>'+
+  '<div class="tiers"><div class="tier"><b>10% off</b><small>6+ shirts</small></div><div class="tier"><b>15% off</b><small>12+ shirts</small></div>'+
+  '<div class="tier"><b>20% off</b><small>24+ shirts</small></div><div class="tier"><b>25% off</b><small>50+ shirts</small></div></div>'+
+  '<div class="group-btns"><button class="btn accent" type="button" id="groupStart">Start a group order</button>'+
+  '<button class="btn ghost" type="button" id="groupHelp">Have us design it</button></div></section></div>');
+ $('groupStart').onclick=function(){var t=$('mixToggle');if(t&&!t.checked){t.checked=true;t.dispatchEvent(new Event('change'))}
+  var pt=document.querySelector('.tabs button[data-tab="product"]');if(pt)pt.click();
+  $('design').scrollIntoView({behavior:'smooth'});toast('Group order is on. Add a design, then enter how many of each size.')};
+ $('groupHelp').onclick=function(){var b=document.querySelector('.tabs button[data-tab="custom"]');if(b)b.click();
+  $('design').scrollIntoView({behavior:'smooth'})}}
 
 /* ---------- INIT ---------- */
 function setView(v){state.view=v;state.sel=null;$('vFront').classList.toggle('active',v==='front');$('vBack').classList.toggle('active',v==='back');syncPanels();update();renderEls()}
 function editSel(fn){var e=selEl();if(!e)return;fn(e);renderEls();update()}
 function init(){
- build();buildGallery();update();renderEls();renderCart();syncPanels();
+ build();buildGallery();buildPromo();update();renderEls();renderCart();syncPanels();
  document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('active',x===b)});
   document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('hidden',t.id!=='tab-'+b.getAttribute('data-tab'))})})});
